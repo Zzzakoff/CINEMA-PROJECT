@@ -14,8 +14,7 @@ Cinema::Cinema() : nextSessionId_(1), nextBookingId_(1) {
     halls_.push_back(new Hall(2, 8, 10));
     halls_.push_back(new Hall(3, 6, 8));
 
-    const char* titles[10] = {"Inception", "Interstellar", "The Matrix", "Dune", "Tenet",
-                              "Avatar", "Gladiator", "Titanic", "Joker", "Oppenheimer"};
+    const char* titles[10] = {"Начало", "Интерстеллар", "Матрица", "Дюна", "Довод", "Аватар", "Гладиатор", "Титаник", "Джокер", "Оппенгеймер"};
     int durations[10] = {148, 169, 136, 155, 150, 162, 155, 195, 122, 180};
     for (int i = 0; i < 10; ++i) movies_.push_back(new Movie(titles[i], durations[i]));
 }
@@ -60,14 +59,17 @@ std::optional<int> Cinema::bookSeat(int sessionId, int row, int seatNumber, User
     if (row < 1 || row > session->getHall().getRows()) return std::nullopt;
     if (seatNumber < 1 || seatNumber > session->getHall().getSeatsPerRow()) return std::nullopt;
 
-    Seat& seat = session->getHall().getSeat(row, seatNumber);
-    if (seat.isBooked()) throw SeatOccupiedException(row, seatNumber);
+    // Проверяем занятость именно НА СЕАНСЕ, а не в зале
+    if (session->isSeatBooked(row, seatNumber)) throw SeatOccupiedException(row, seatNumber);
 
+    Seat& seat = session->getHall().getSeat(row, seatNumber);
+    
     TicketFactory* factory = (seat.getType() == Seat::Type::Vip) ? static_cast<TicketFactory*>(new VipTicketFactory()) : static_cast<TicketFactory*>(new RegularTicketFactory());
     Ticket* ticket = factory->createTicket(seat.getPrice());
     delete factory;
 
-    seat.book();
+    // Бронируем на сеансе
+    session->bookSeat(row, seatNumber);
     Booking* booking = new Booking(nextBookingId_, user, *session, seat, ticket);
     bookings_.push_back(booking);
     return nextBookingId_++;

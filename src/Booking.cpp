@@ -28,7 +28,7 @@ double Booking::getTotal() const { return ticket_ ? ticket_->getPrice() : 0.0; }
 
 void Booking::cancel() {
     if (status_ == Status::Active) {
-        seat_.unbook();
+        session_.unbookSeat(seat_.getRow(), seat_.getNumber()); // <--- ИЗМЕНЕНО
         status_ = Status::Cancelled;
     }
 }

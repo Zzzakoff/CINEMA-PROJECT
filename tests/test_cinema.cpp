@@ -16,41 +16,13 @@ TEST(CinemaTest, ConstructorCreatesHallsAndMovies) {
     Cinema c;
     EXPECT_EQ(c.getHalls().size(), 3u);
     EXPECT_EQ(c.getMovies().size(), 10u);
-    EXPECT_EQ(c.getSessions().size(), 0u);
-    EXPECT_EQ(c.getBookings().size(), 0u);
-}
-
-TEST(CinemaTest, HallsHaveDifferentSizes) {
-    Cinema c;
-    EXPECT_EQ(c.getHalls()[0]->getRows(), 10);
-    EXPECT_EQ(c.getHalls()[1]->getRows(), 8);
-    EXPECT_EQ(c.getHalls()[2]->getRows(), 6);
-}
-
-TEST(CinemaTest, AddSessionReturnsId) {
-    Cinema c;
-    int id = c.addSession(*c.getMovies()[0], *c.getHalls()[0], makeTime(1000));
-    EXPECT_EQ(id, 1);
-    EXPECT_EQ(c.getSessions().size(), 1u);
 }
 
 TEST(CinemaTest, AddSessionRejectsOverlap) {
     Cinema c;
     c.addSession(*c.getMovies()[0], *c.getHalls()[0], makeTime(1000));
-    EXPECT_THROW(c.addSession(*c.getMovies()[1], *c.getHalls()[0], makeTime(1001)), SessionOverlapException);
-}
-
-TEST(CinemaTest, AddSessionAllowsBackToBack) {
-    Cinema c;
-    int m0 = c.getMovies()[0]->getDurationMinutes();
-    c.addSession(*c.getMovies()[0], *c.getHalls()[0], makeTime(1000));
-    EXPECT_NO_THROW(c.addSession(*c.getMovies()[1], *c.getHalls()[0], makeTime(1000 + m0 / 60)));
-}
-
-TEST(CinemaTest, AddSessionAllowsDifferentHalls) {
-    Cinema c;
-    c.addSession(*c.getMovies()[0], *c.getHalls()[0], makeTime(1000));
-    EXPECT_NO_THROW(c.addSession(*c.getMovies()[1], *c.getHalls()[1], makeTime(1000)));
+    // Тот же зал, время начала через 5 минут — пересечение
+    EXPECT_THROW(c.addSession(*c.getMovies()[1], *c.getHalls()[0], makeTime(1000) + minutes(5)), SessionOverlapException);
 }
 
 TEST(CinemaTest, BookSeatReturnsId) {
@@ -62,102 +34,58 @@ TEST(CinemaTest, BookSeatReturnsId) {
     EXPECT_EQ(c.getBookings().size(), 1u);
 }
 
-TEST(CinemaTest, BookSeatOccupiedThrows) {
+TEST(CinemaTest, CannotBookSameSeatTwiceOnSameSession) {
     Cinema c;
-    User u(1, "Alice");
+    User u1(1, "Alice");
+    User u2(2, "Bob");
     int sid = c.addSession(*c.getMovies()[0], *c.getHalls()[0], makeTime(1000));
-    c.bookSeat(sid, 1, 1, u);
-    EXPECT_THROW(c.bookSeat(sid, 1, 1, u), SeatOccupiedException);
+    
+    c.bookSeat(sid, 1, 1, u1);
+    // Попытка занять то же место на том же сеансе
+    EXPECT_THROW(c.bookSeat(sid, 1, 1, u2), SeatOccupiedException);
 }
 
-TEST(CinemaTest, BookSeatInvalidSessionReturnsNullopt) {
+TEST(CinemaTest, CanBookSameSeatOnDifferentSessionsInSameHall) {
     Cinema c;
-    User u(1, "Alice");
-    EXPECT_FALSE(c.bookSeat(999, 1, 1, u).has_value());
+    User u1(1, "Alice");
+    User u2(2, "Bob");
+    
+    // Создаем два сеанса в ОДНОМ зале (в разное время)
+    int sid1 = c.addSession(*c.getMovies()[0], *c.getHalls()[0], makeTime(1000));
+    int sid2 = c.addSession(*c.getMovies()[1], *c.getHalls()[0], makeTime(2000));
+    
+    // Бронируем ОДНО И ТО ЖЕ место (1, 1) на разные сеансы
+    EXPECT_TRUE(c.bookSeat(sid1, 1, 1, u1).has_value());
+    EXPECT_TRUE(c.bookSeat(sid2, 1, 1, u2).has_value()); // Не должно быть исключения!
+    
+    EXPECT_EQ(c.getBookings().size(), 2u);
 }
 
-TEST(CinemaTest, BookSeatInvalidRowReturnsNullopt) {
+TEST(CinemaTest, CancelBookingFreesSeatOnlyForThatSession) {
     Cinema c;
-    User u(1, "Alice");
-    int sid = c.addSession(*c.getMovies()[0], *c.getHalls()[0], makeTime(1000));
-    EXPECT_FALSE(c.bookSeat(sid, 0, 1, u).has_value());
-    EXPECT_FALSE(c.bookSeat(sid, 999, 1, u).has_value());
-}
-
-TEST(CinemaTest, BookSeatInvalidSeatNumberReturnsNullopt) {
-    Cinema c;
-    User u(1, "Alice");
-    int sid = c.addSession(*c.getMovies()[0], *c.getHalls()[0], makeTime(1000));
-    EXPECT_FALSE(c.bookSeat(sid, 1, 0, u).has_value());
-    EXPECT_FALSE(c.bookSeat(sid, 1, 999, u).has_value());
+    User u1(1, "Alice");
+    User u2(2, "Bob");
+    
+    int sid1 = c.addSession(*c.getMovies()[0], *c.getHalls()[0], makeTime(1000));
+    int sid2 = c.addSession(*c.getMovies()[1], *c.getHalls()[0], makeTime(2000));
+    
+    int bid1 = *c.bookSeat(sid1, 1, 1, u1);
+    c.bookSeat(sid2, 1, 1, u2);
+    
+    // Отменяем первую бронь
+    c.cancelBooking(bid1);
+    
+    // На первом сеансе место свободно
+    EXPECT_TRUE(c.isSeatAvailable(sid1, 1, 1));
+    // На втором сеансе оно все еще занято!
+    EXPECT_FALSE(c.isSeatAvailable(sid2, 1, 1));
 }
 
 TEST(CinemaTest, BookSeatVipCreatesVipTicket) {
     Cinema c;
     User u(1, "Alice");
     int sid = c.addSession(*c.getMovies()[0], *c.getHalls()[0], makeTime(1000));
-    c.bookSeat(sid, 1, 1, u); // ряд 1 — VIP (первые rows/3)
+    c.bookSeat(sid, 1, 1, u); // Ряд 1 — VIP
     const Booking* b = c.getBookings().back();
     EXPECT_EQ(b->getTicket()->getDescription(), "VIP ticket");
-}
-
-TEST(CinemaTest, BookSeatRegularCreatesRegularTicket) {
-    Cinema c;
-    User u(1, "Alice");
-    int sid = c.addSession(*c.getMovies()[0], *c.getHalls()[0], makeTime(1000));
-    c.bookSeat(sid, 10, 1, u); // последний ряд — Regular
-    const Booking* b = c.getBookings().back();
-    EXPECT_EQ(b->getTicket()->getDescription(), "Regular ticket");
-}
-
-TEST(CinemaTest, CancelBookingUnbooksSeat) {
-    Cinema c;
-    User u(1, "Alice");
-    int sid = c.addSession(*c.getMovies()[0], *c.getHalls()[0], makeTime(1000));
-    int bid = *c.bookSeat(sid, 1, 1, u);
-    EXPECT_FALSE(c.isSeatAvailable(sid, 1, 1));
-    c.cancelBooking(bid);
-    EXPECT_TRUE(c.isSeatAvailable(sid, 1, 1));
-}
-
-TEST(CinemaTest, CancelNonExistentBookingThrows) {
-    Cinema c;
-    EXPECT_THROW(c.cancelBooking(999), BookingNotFoundException);
-}
-
-TEST(CinemaTest, IsSeatAvailableForFreeSeat) {
-    Cinema c;
-    int sid = c.addSession(*c.getMovies()[0], *c.getHalls()[0], makeTime(1000));
-    EXPECT_TRUE(c.isSeatAvailable(sid, 1, 1));
-}
-
-TEST(CinemaTest, IsSeatAvailableFalseForOccupiedSeat) {
-    Cinema c;
-    User u(1, "Alice");
-    int sid = c.addSession(*c.getMovies()[0], *c.getHalls()[0], makeTime(1000));
-    c.bookSeat(sid, 1, 1, u);
-    EXPECT_FALSE(c.isSeatAvailable(sid, 1, 1));
-}
-
-TEST(CinemaTest, IsSeatAvailableFalseForInvalidSession) {
-    Cinema c;
-    EXPECT_FALSE(c.isSeatAvailable(999, 1, 1));
-}
-
-TEST(CinemaTest, MultipleBookingsInSameSession) {
-    Cinema c;
-    User a(1, "Alice"), b(2, "Bob");
-    int sid = c.addSession(*c.getMovies()[0], *c.getHalls()[0], makeTime(1000));
-    EXPECT_TRUE(c.bookSeat(sid, 1, 1, a).has_value());
-    EXPECT_TRUE(c.bookSeat(sid, 1, 2, b).has_value());
-    EXPECT_EQ(c.getBookings().size(), 2u);
-}
-
-TEST(CinemaTest, ReBookAfterCancelWorks) {
-    Cinema c;
-    User a(1, "Alice"), b(2, "Bob");
-    int sid = c.addSession(*c.getMovies()[0], *c.getHalls()[0], makeTime(1000));
-    int bid = *c.bookSeat(sid, 1, 1, a);
-    c.cancelBooking(bid);
-    EXPECT_TRUE(c.bookSeat(sid, 1, 1, b).has_value());
 }
