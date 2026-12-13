@@ -1,0 +1,54 @@
+# \file Doxyfile \brief Конфигурация Doxygen для проекта "Система бронирования мест в кинотеатре"
+
+PROJECT_NAME           = "Cinema Booking"
+PROJECT_NUMBER         = "1.0.0"
+PROJECT_BRIEF          = "Система бронирования мест в небольшом кинотеатре (C++17, ООП)"
+
+OUTPUT_DIRECTORY       = docs
+OUTPUT_LANGUAGE        = Russian
+CREATE_SUBDIRS         = NO
+ALLOW_UNICODE_NAMES    = YES
+BRIEF_MEMBER_DESC      = YES
+REPEAT_BRIEF           = YES
+
+INPUT                  = include
+FILE_PATTERNS          = *.h
+RECURSIVE              = YES
+EXCLUDE                = include/cinema/exceptions
+EXCLUDE_PATTERNS       = */build/*
+
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = NO
+EXTRACT_STATIC         = NO
+EXTRACT_LOCAL_CLASSES  = NO
+HIDE_UNDOC_MEMBERS     = NO
+HIDE_UNDOC_CLASSES     = NO
+
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+HTML_COLORSTYLE        = LIGHT
+GENERATE_TREEVIEW      = YES
+DISABLE_INDEX          = NO
+SEARCHENGINE           = YES
+
+GENERATE_LATEX         = NO
+GENERATE_XML           = NO
+GENERATE_MAN           = NO
+
+DOT_PATH               = C:/Program Files/Graphviz/bin
+HAVE_DOT               = YES
+DOT_IMAGE_FORMAT       = png
+DOT_GRAPH_MAX_NODES    = 50
+CLASS_GRAPH            = YES
+COLLABORATION_GRAPH    = YES
+INCLUDE_GRAPH          = NO
+INCLUDED_BY_GRAPH      = NO
+
+SOURCE_BROWSER         = NO
+INLINE_SOURCES         = NO
+REFERENCED_BY_RELATION = NO
+REFERENCES_RELATION    = NO
+
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = NO
+WARN_IF_DOC_ERROR      = YES

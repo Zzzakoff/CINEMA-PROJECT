@@ -1,0 +1,24 @@
+#Сборка
+build/
+out/
+cmake-build-*/
+
+#Документация
+docs/
+html/
+latex/
+
+#Настройки IDE
+.vs/
+.vscode/
+.idea/
+
+#Файлы покрытия тестами
+*.gcda
+*.gcno
+*.gcov
+coverage_report/
+
+#Системный мусор
+.DS_Store
+Thumbs.db
