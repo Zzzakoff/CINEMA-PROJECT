@@ -26,6 +26,8 @@ public:
     std::chrono::system_clock::time_point getEnd() const { return start_ + std::chrono::minutes(movie_.getDurationMinutes()); }
     /** \param other Другой сеанс \return true, если сеансы пересекаются по времени в одном зале */
     bool overlaps(const Session& other) const;
+    Session(const Session&) = delete;
+    Session& operator=(const Session&) = delete;
 
 private:
     int id_;
