@@ -87,7 +87,7 @@ int main() {
     #endif
 
     Cinema cinema;
-    User alice(1, "Alice");
+    User kolya(1, "Kolya");
     
     // Создаем сеансы
     std::chrono::system_clock::time_point base = std::chrono::system_clock::now() + std::chrono::hours(24);
@@ -176,7 +176,7 @@ int main() {
             int r, s;
             if (std::cin >> r >> s) {
                 try {
-                    std::optional<int> bid = cinema.bookSeat(currentSessionId, r, s, alice);
+                    std::optional<int> bid = cinema.bookSeat(currentSessionId, r, s, kolya);
                     if (bid) std::cout << "Успех! Бронь #" << *bid << " создана.\n";
                     else std::cout << "Ошибка: неверный ряд или место.\n";
                 } catch (const SeatOccupiedException& e) {
@@ -199,7 +199,23 @@ int main() {
                 std::cin.clear(); std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
             }
         } 
-        else {
+        else if (cmd == "tickets") {
+            std::cout << "\nСписок броней:\n";
+            if (cinema.getBookings().empty()) {
+                std::cout << "  (пока нет)\n";
+            } else {
+                for (const Booking* b : cinema.getBookings()) {
+                    std::cout << "  Бронь #" << b->getId()
+                    << " | user=" << b->getUser().getName()
+                    << " | зал=" << b->getSession().getHall().getNumber()
+                    << " | фильм=" << b->getSession().getMovie().getTitle()
+                    << " | ticket=" << b->getTicket()->getDescription()
+                    << " | total=" << std::fixed << std::setprecision(2) << b->getTotal()
+                    << " | " << (b->getStatus() == Booking::Status::Active ? "активна" : "отменена")
+                    << "\n";
+                }
+            }
+        }else {
             std::cout << "Неизвестная команда. Введите 'help'.\n";
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
         }
